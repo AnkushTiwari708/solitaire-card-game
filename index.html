@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-card-back="royal-blue">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Classic Klondike Solitaire Card Game built with HTML5, CSS3, and Vanilla JavaScript." />
+  <title>Classic Klondike Solitaire</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314532d'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-size='40' fill='%23f5b942'%3E%E2%99%A0%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Main Application Shell -->
+  <div class="app-shell" id="app-shell">
+    <!-- Top Header / HUD Bar -->
+    <header class="top-bar" aria-label="Game header and controls">
+      <div class="brand">
+        <span class="brand-suits" aria-hidden="true">♠ ♥ ♣ ♦</span>
+        <h1 class="brand-title">Klondike Solitaire</h1>
+      </div>
+
+      <!-- Live Game Metrics -->
+      <div class="hud-stats" role="status" aria-live="polite">
+        <div class="hud-stat">
+          <span class="hud-label">Score</span>
+          <span class="hud-value" id="hud-score">0</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">Moves</span>
+          <span class="hud-value" id="hud-moves">0</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">Time</span>
+          <span class="hud-value" id="hud-timer">00:00</span>
+        </div>
+        <div class="hud-stat hud-stat-best">
+          <span class="hud-label">Best</span>
+          <span class="hud-value" id="hud-best-score">0</span>
+        </div>
+      </div>
+
+      <!-- Action Toolbar -->
+      <nav class="toolbar" aria-label="Game actions">
+        <button type="button" class="btn btn-primary" id="btn-new-game" title="New Game (N)">
+          <span class="btn-icon" aria-hidden="true">✦</span>
+          <span class="btn-text">New Game</span>
+        </button>
+        <button type="button" class="btn" id="btn-restart" title="Restart Current Deal (R)">
+          <span class="btn-icon" aria-hidden="true">↺</span>
+          <span class="btn-text">Restart</span>
+        </button>
+        <button type="button" class="btn" id="btn-undo" title="Undo Move (Z)" disabled>
+          <span class="btn-icon" aria-hidden="true">↶</span>
+          <span class="btn-text">Undo</span>
+        </button>
+        <button type="button" class="btn" id="btn-hint" title="Show Hint (H)">
+          <span class="btn-icon" aria-hidden="true">💡</span>
+          <span class="btn-text">Hint</span>
+        </button>
+        <button type="button" class="btn btn-accent hidden" id="btn-auto-complete" title="Auto Complete Game (A)">
+          <span class="btn-icon" aria-hidden="true">⚡</span>
+          <span class="btn-text">Auto Complete</span>
+        </button>
+        <button type="button" class="btn btn-icon-only" id="btn-pause" title="Pause / Resume (P)" aria-label="Pause or resume game">
+          <span id="pause-icon" aria-hidden="true">⏸</span>
+        </button>
+        <button type="button" class="btn btn-icon-only" id="btn-sound" title="Toggle Sound (M)" aria-label="Toggle sound effects" aria-pressed="true">
+          <span id="sound-icon" aria-hidden="true">🔊</span>
+        </button>
+        <button type="button" class="btn btn-icon-only" id="btn-stats" title="Game Statistics" aria-label="Open game statistics">
+          <span aria-hidden="true">📊</span>
+        </button>
+        <button type="button" class="btn btn-icon-only" id="btn-help" title="How to Play & Shortcuts (?)" aria-label="Open how to play">
+          <span aria-hidden="true">?</span>
+        </button>
+        <button type="button" class="btn btn-icon-only" id="btn-settings" title="Settings" aria-label="Open settings">
+          <span aria-hidden="true">⚙</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Playing Table -->
+    <main class="game-board" id="game-board" aria-label="Solitaire playing table">
+      <!-- Top Row: Stock, Waste & 4 Foundations -->
+      <section class="top-row" aria-label="Stock, waste, and foundation piles">
+        <div class="stock-waste-group">
+          <div class="pile-slot stock-pile" id="stock-pile" data-pile-type="stock" role="button" tabindex="0" aria-label="Stock pile: click to draw a card">
+            <div class="slot-placeholder">
+              <span class="slot-symbol" aria-hidden="true">↻</span>
+              <span class="slot-caption">Draw</span>
+            </div>
+            <span class="stock-count" id="stock-count" aria-hidden="true">24</span>
+          </div>
+
+          <div class="pile-slot waste-pile" id="waste-pile" data-pile-type="waste" aria-label="Waste pile">
+            <div class="slot-placeholder">
+              <span class="slot-caption">Waste</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="top-spacer" aria-hidden="true"></div>
+
+        <div class="foundations-group" aria-label="Foundation piles">
+          <div class="pile-slot foundation-pile" id="foundation-0" data-pile-type="foundation" data-pile-index="0" data-suit="spades" aria-label="Spades foundation pile">
+            <div class="slot-placeholder suit-black">
+              <span class="slot-symbol" aria-hidden="true">♠</span>
+              <span class="slot-caption">A</span>
+            </div>
+          </div>
+          <div class="pile-slot foundation-pile" id="foundation-1" data-pile-type="foundation" data-pile-index="1" data-suit="hearts" aria-label="Hearts foundation pile">
+            <div class="slot-placeholder suit-red">
+              <span class="slot-symbol" aria-hidden="true">♥</span>
+              <span class="slot-caption">A</span>
+            </div>
+          </div>
+          <div class="pile-slot foundation-pile" id="foundation-2" data-pile-type="foundation" data-pile-index="2" data-suit="clubs" aria-label="Clubs foundation pile">
+            <div class="slot-placeholder suit-black">
+              <span class="slot-symbol" aria-hidden="true">♣</span>
+              <span class="slot-caption">A</span>
+            </div>
+          </div>
+          <div class="pile-slot foundation-pile" id="foundation-3" data-pile-type="foundation" data-pile-index="3" data-suit="diamonds" aria-label="Diamonds foundation pile">
+            <div class="slot-placeholder suit-red">
+              <span class="slot-symbol" aria-hidden="true">♦</span>
+              <span class="slot-caption">A</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Row: 7 Tableau Columns -->
+      <section class="tableau-row" id="tableau-row" aria-label="Tableau columns">
+        <div class="pile-slot tableau-pile" id="tableau-0" data-pile-type="tableau" data-pile-index="0" aria-label="Tableau column 1">
+          <div class="slot-placeholder"><span class="slot-caption">K</span></div>
+        </div>
+        <div class="pile-slot tableau-pile" id="tableau-1" data-pile-type="tableau" data-pile-index="1" aria-label="Tableau column 2">
+          <div class="slot-placeholder"><span class="slot-caption">K</span></div>
+        </div>
+        <div class="pile-slot tableau-pile" id="tableau-2" data-pile-type="tableau" data-pile-index="2" aria-label="Tableau column 3">
+          <div class="slot-placeholder"><span class="slot-caption">K</span></div>
+        </div>
+        <div class="pile-slot tableau-pile" id="tableau-3" data-pile-type="tableau" data-pile-index="3" aria-label="Tableau column 4">
+          <div class="slot-placeholder"><span class="slot-caption">K</span></div>
+        </div>
+        <div class="pile-slot tableau-pile" id="tableau-4" data-pile-type="tableau" data-pile-index="4" aria-label="Tableau column 5">
+          <div class="slot-placeholder"><span class="slot-caption">K</span></div>
+        </div>
+        <div class="pile-slot tableau-pile" id="tableau-5" data-pile-type="tableau" data-pile-index="5" aria-label="Tableau column 6">
+          <div class="slot-placeholder"><span class="slot-caption">K</span></div>
+        </div>
+        <div class="pile-slot tableau-pile" id="tableau-6" data-pile-type="tableau" data-pile-index="6" aria-label="Tableau column 7">
+          <div class="slot-placeholder"><span class="slot-caption">K</span></div>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <div class="pause-overlay hidden" id="pause-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+        <div class="pause-card">
+          <div class="pause-emblem" aria-hidden="true">⏸</div>
+          <h2 id="pause-title">Game Paused</h2>
+          <p>Timer is stopped and cards are hidden.</p>
+          <button type="button" class="btn btn-primary btn-lg" id="btn-resume">Resume Game</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Status / Helpful Toast Message -->
+    <div class="toast-container" aria-live="polite" aria-atomic="true">
+      <div class="toast hidden" id="toast-message"></div>
+    </div>
+
+    <!-- Drag Layer for Smooth Multi-Card Dragging -->
+    <div class="drag-layer" id="drag-layer" aria-hidden="true"></div>
+  </div>
+
+  <!-- Welcome Screen Overlay -->
+  <div class="modal-overlay" id="welcome-modal" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+    <div class="modal welcome-modal-box">
+      <div class="welcome-hero">
+        <div class="welcome-cards-fan" aria-hidden="true">
+          <span class="mini-card black">A♠</span>
+          <span class="mini-card red">K♥</span>
+          <span class="mini-card black">Q♣</span>
+          <span class="mini-card red">J♦</span>
+        </div>
+        <h2 id="welcome-title">Classic Klondike Solitaire</h2>
+        <p class="welcome-subtitle">
+          A refined browser edition of the timeless single-player card game. Build all four suit foundations from Ace to King.
+        </p>
+      </div>
+
+      <div class="welcome-stats-strip" id="welcome-stats-strip">
+        <div class="mini-stat">
+          <span class="mini-stat-value" id="welcome-best-score">0</span>
+          <span class="mini-stat-label">Best Score</span>
+        </div>
+        <div class="mini-stat">
+          <span class="mini-stat-value" id="welcome-games-played">0</span>
+          <span class="mini-stat-label">Played</span>
+        </div>
+        <div class="mini-stat">
+          <span class="mini-stat-value" id="welcome-win-rate">0%</span>
+          <span class="mini-stat-label">Win Rate</span>
+        </div>
+      </div>
+
+      <div class="welcome-actions">
+        <button type="button" class="btn btn-primary btn-lg" id="btn-play-game">Play Game</button>
+        <button type="button" class="btn btn-lg hidden" id="btn-continue-game">Continue Saved Game</button>
+        <div class="welcome-secondary-row">
+          <button type="button" class="btn" id="btn-welcome-rules">How to Play</button>
+          <button type="button" class="btn" id="btn-welcome-settings">Settings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory Screen Modal -->
+  <div class="modal-overlay hidden" id="win-modal" role="dialog" aria-modal="true" aria-labelledby="win-title">
+    <canvas class="confetti-canvas" id="confetti-canvas" aria-hidden="true"></canvas>
+    <div class="modal win-modal-box">
+      <div class="win-badge" aria-hidden="true">🏆</div>
+      <h2 id="win-title">Victory!</h2>
+      <p class="win-subtitle" id="win-subtitle">Congratulations! You cleared all 52 cards into the foundations.</p>
+      <div class="new-record-pill hidden" id="new-record-pill">★ New High Score! ★</div>
+
+      <div class="stats-grid win-stats-grid">
+        <div class="stat-card">
+          <span class="stat-card-value" id="win-score">0</span>
+          <span class="stat-card-label">Final Score</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-card-value" id="win-moves">0</span>
+          <span class="stat-card-label">Total Moves</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-card-value" id="win-time">00:00</span>
+          <span class="stat-card-label">Time</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-card-value" id="win-best">0</span>
+          <span class="stat-card-label">Best Score</span>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary btn-lg" id="btn-win-new-game">Play Again</button>
+        <button type="button" class="btn btn-lg" id="btn-win-stats">View All Stats</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Statistics Modal -->
+  <div class="modal-overlay hidden" id="stats-modal" role="dialog" aria-modal="true" aria-labelledby="stats-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="stats-title">Player Statistics</h2>
+        <button type="button" class="modal-close" data-close-modal="stats-modal" aria-label="Close statistics">✕</button>
+      </div>
+      <div class="modal-body">
+        <h3 class="section-heading">Current Game</h3>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-card-value" id="stat-current-score">0</span>
+            <span class="stat-card-label">Current Score</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-card-value" id="stat-current-moves">0</span>
+            <span class="stat-card-label">Total Moves</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-card-value" id="stat-current-time">00:00</span>
+            <span class="stat-card-label">Elapsed Time</span>
+          </div>
+        </div>
+
+        <h3 class="section-heading">Lifetime Records</h3>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-card-value" id="stat-best-score">0</span>
+            <span class="stat-card-label">Best Score</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-card-value" id="stat-games-played">0</span>
+            <span class="stat-card-label">Games Played</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-card-value" id="stat-games-won">0</span>
+            <span class="stat-card-label">Games Won</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-card-value" id="stat-win-percent">0%</span>
+            <span class="stat-card-label">Win Percentage</span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" id="btn-reset-stats">Reset Statistics</button>
+        <button type="button" class="btn btn-primary" data-close-modal="stats-modal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- How to Play Modal -->
+  <div class="modal-overlay hidden" id="help-modal" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h2 id="help-title">How to Play Klondike Solitaire</h2>
+        <button type="button" class="modal-close" data-close-modal="help-modal" aria-label="Close help">✕</button>
+      </div>
+      <div class="modal-body help-content">
+        <div class="help-section">
+          <h3>Objective</h3>
+          <p>Move all 52 cards into the four <strong>Foundation piles</strong> (one per suit: ♠, ♥, ♣, ♦), building each suit upward in ascending order from <strong>Ace to King</strong>.</p>
+        </div>
+
+        <div class="help-section">
+          <h3>Rules</h3>
+          <ul>
+            <li><strong>Tableau Columns (7):</strong> Build downward in rank (K, Q, J, 10 ... 2, A) with <strong>alternating colors</strong> (red on black, black on red).</li>
+            <li><strong>Empty Columns:</strong> Only a <strong>King</strong> (or a valid sequence starting with a King) can be placed in an empty tableau column.</li>
+            <li><strong>Stock &amp; Waste:</strong> Click the Stock pile to draw 1 card to the Waste pile. When the Stock runs out, click the empty slot to recycle the Waste pile.</li>
+            <li><strong>Auto-Flip:</strong> Moving a face-up card off a hidden tableau card automatically flips the hidden card face-up.</li>
+            <li><strong>Controls:</strong> Drag and drop single cards or ordered sequences, click a card then click a destination, or <strong>double-click</strong> a top card to send it directly to a valid pile.</li>
+          </ul>
+        </div>
+
+        <div class="help-columns">
+          <div class="help-section">
+            <h3>Scoring</h3>
+            <table class="info-table">
+              <tbody>
+                <tr><td>Waste → Tableau</td><td>+5 pts</td></tr>
+                <tr><td>Waste / Tableau → Foundation</td><td>+10 pts</td></tr>
+                <tr><td>Reveal hidden Tableau card</td><td>+5 pts</td></tr>
+                <tr><td>Foundation → Tableau</td><td>-15 pts</td></tr>
+                <tr><td>Recycle Waste → Stock (2nd+ pass)</td><td>-100 pts</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="help-section">
+            <h3>Keyboard Shortcuts</h3>
+            <table class="info-table">
+              <tbody>
+                <tr><td><kbd>Space</kbd> / <kbd>D</kbd></td><td>Draw from Stock</td></tr>
+                <tr><td><kbd>Z</kbd> / <kbd>Ctrl+Z</kbd></td><td>Undo last move</td></tr>
+                <tr><td><kbd>H</kbd></td><td>Show valid Hint</td></tr>
+                <tr><td><kbd>A</kbd></td><td>Auto Complete (when ready)</td></tr>
+                <tr><td><kbd>N</kbd></td><td>New Game</td></tr>
+                <tr><td><kbd>R</kbd></td><td>Restart Current Deal</td></tr>
+                <tr><td><kbd>P</kbd></td><td>Pause / Resume</td></tr>
+                <tr><td><kbd>M</kbd></td><td>Mute / Unmute Sound</td></tr>
+                <tr><td><kbd>?</kbd></td><td>Open How to Play</td></tr>
+                <tr><td><kbd>Esc</kbd></td><td>Close Modal / Deselect</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-close-modal="help-modal">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-overlay hidden" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="settings-title">Game Settings</h2>
+        <button type="button" class="modal-close" data-close-modal="settings-modal" aria-label="Close settings">✕</button>
+      </div>
+      <div class="modal-body settings-body">
+        <div class="setting-group">
+          <label class="setting-label">Table Theme</label>
+          <div class="theme-options" role="radiogroup" aria-label="Table Theme">
+            <button type="button" class="option-chip" data-setting-theme="light">
+              <span class="swatch swatch-light"></span>
+              <span>Classic Green (Light)</span>
+            </button>
+            <button type="button" class="option-chip" data-setting-theme="dark">
+              <span class="swatch swatch-dark"></span>
+              <span>Midnight Felt (Dark)</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <label class="setting-label">Card Back Design</label>
+          <div class="card-back-options" role="radiogroup" aria-label="Card Back Design">
+            <button type="button" class="back-option" data-setting-back="royal-blue" aria-label="Royal Blue Lattice">
+              <span class="back-preview back-royal-blue"></span>
+              <span>Royal Blue</span>
+            </button>
+            <button type="button" class="back-option" data-setting-back="crimson" aria-label="Crimson Diamond">
+              <span class="back-preview back-crimson"></span>
+              <span>Crimson</span>
+            </button>
+            <button type="button" class="back-option" data-setting-back="emerald" aria-label="Emerald Gold">
+              <span class="back-preview back-emerald"></span>
+              <span>Emerald</span>
+            </button>
+            <button type="button" class="back-option" data-setting-back="obsidian" aria-label="Obsidian Minimal">
+              <span class="back-preview back-obsidian"></span>
+              <span>Obsidian</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="setting-group setting-row">
+          <div>
+            <div class="setting-label">Sound Effects</div>
+            <div class="setting-desc">Synthesized card flips, placements, and victory chimes</div>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" id="setting-sound-toggle" checked />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-close-modal="settings-modal">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation Dialog Modal -->
+  <div class="modal-overlay hidden" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal modal-compact">
+      <div class="modal-header">
+        <h2 id="confirm-title">Confirm Action</h2>
+        <button type="button" class="modal-close" data-close-modal="confirm-modal" aria-label="Cancel">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-message">Your current game is still in progress. Are you sure you want to continue?</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" id="btn-confirm-cancel">Cancel</button>
+        <button type="button" class="btn btn-primary" id="btn-confirm-ok">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
